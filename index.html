@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1b1026">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,9 +21,10 @@
   --radius:18px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:17px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:disabled{cursor:default}
 input{font:inherit}
 .font-display{font-family:Georgia,"Times New Roman",serif}
@@ -114,7 +115,7 @@ legend{font-size:18px;font-weight:700;padding:0}
 .create-btn:disabled{opacity:.6}
 
 /* ---------- Game ---------- */
-.game{height:100dvh;max-width:60rem;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+.game{height:100dvh;width:100%;max-width:60rem;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overscroll-behavior:none}
 .game-head{padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0}
 .game-head-row{display:flex;align-items:center;gap:8px}
 .back-btn{width:44px;min-height:44px;flex-shrink:0;border-radius:999px;background:var(--surface);font-size:26px;font-weight:700;line-height:1}
@@ -124,13 +125,14 @@ legend{font-size:18px;font-weight:700;padding:0}
 .game-pct{flex-shrink:0;font-size:20px;font-weight:700}
 .game-progress{margin-top:4px;height:6px;overflow:hidden;border-radius:999px;background:rgba(0,0,0,.4)}
 .game-progress>div{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .3s}
-.board-wrap{position:relative;flex:1;min-height:0;overflow:hidden}
-.board-canvas{display:block;width:100%;height:100%;touch-action:none}
-.hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;margin:0;border-radius:999px;background:rgba(0,0,0,.75);padding:8px 16px;text-align:center;font-size:17px;font-weight:600;color:#fff;pointer-events:none}
-.minimap{position:absolute;left:8px;top:8px;width:84px;touch-action:none;border-radius:8px;border:1px solid rgba(255,255,255,.3);box-shadow:0 8px 20px rgba(0,0,0,.5)}
-.zoom-btns{position:absolute;bottom:12px;right:8px;display:flex;flex-direction:column;gap:8px}
-.zoom-btns button{width:44px;height:44px;border-radius:999px;background:rgba(0,0,0,.55);font-size:24px;font-weight:700;color:#fff}
-.celebrate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:24px;text-align:center;color:#fff6ea}
+.board-wrap{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.board-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hint{position:absolute;z-index:3;bottom:12px;left:12px;width:max-content;max-width:calc(100% - 84px);margin:0;border-radius:999px;background:rgba(0,0,0,.75);padding:8px 16px;text-align:center;font-size:16px;font-weight:600;color:#fff;pointer-events:none}
+.minimap{position:absolute;z-index:4;left:10px;top:10px;width:84px;touch-action:none;border-radius:8px;border:1px solid rgba(255,255,255,.3);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.zoom-btns{position:absolute;z-index:5;bottom:12px;right:12px;display:flex;flex-direction:column;gap:8px}
+.zoom-btns button{width:48px;height:48px;min-height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(21,11,32,.78);font-size:26px;font-weight:700;line-height:1;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.celebrate{position:absolute;z-index:6;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:24px;text-align:center;color:#fff6ea}
+.celebrate[hidden]{display:none!important}
 .celebrate .stars{margin:0;font-size:38px}
 .celebrate h2{margin:12px 0 0;font-size:34px}
 .celebrate p{margin:8px 0 0;max-width:24rem;font-size:19px;color:#f0d9de}
@@ -990,10 +992,11 @@ function showGame(boardId) {
   }
 
   function clampView(v) {
-    var margin = v.scale;
+    /* Deixa arrastar um pouco além da borda, mas nunca perder o quadro. */
+    var marginX = Math.min(110, size.w * 0.32), marginY = Math.min(110, size.h * 0.32);
     var bw = board.cols * v.scale, bh = board.rows * v.scale;
-    var ox = bw <= size.w ? (size.w - bw) / 2 : Math.max(size.w - bw - margin, Math.min(margin, v.ox));
-    var oy = bh <= size.h ? (size.h - bh) / 2 : Math.max(size.h - bh - margin, Math.min(margin, v.oy));
+    var ox = bw <= size.w ? (size.w - bw) / 2 : Math.max(size.w - bw - marginX, Math.min(marginX, v.ox));
+    var oy = bh <= size.h ? (size.h - bh) / 2 : Math.max(size.h - bh - marginY, Math.min(marginY, v.oy));
     return { scale: v.scale, ox: ox, oy: oy };
   }
   function fitView() {
@@ -1036,9 +1039,11 @@ function showGame(boardId) {
     draw();
   }
   function zoomAt(factor, cx, cy) {
-    var scale = Math.max(5, Math.min(110, view.scale * factor));
+    var fit = size.w && size.h ? Math.min(size.w / board.cols, size.h / board.rows) : 0;
+    var minScale = Math.max(4, Math.min(12, fit * 0.9));
+    var scale = Math.max(minScale, Math.min(110, view.scale * factor));
     var ratio = scale / view.scale;
-    view = { scale: scale, ox: cx - (cx - view.ox) * ratio, oy: cy - (cy - view.oy) * ratio };
+    view = clampView({ scale: scale, ox: cx - (cx - view.ox) * ratio, oy: cy - (cy - view.oy) * ratio });
     draw();
   }
 
@@ -1303,26 +1308,37 @@ function showGame(boardId) {
   zoomButtons[0].addEventListener("click", function () { zoomAt(1.5, size.w / 2, size.h / 2); });
   zoomButtons[1].addEventListener("click", function () { zoomAt(0.67, size.w / 2, size.h / 2); });
 
-  function jumpFromMinimap(e) {
+  function jumpFromMinimap(clientX, clientY) {
     var rect = minimap.getBoundingClientRect();
-    var fx = (e.clientX - rect.left) / rect.width;
-    var fy = (e.clientY - rect.top) / rect.height;
+    var fx = (clientX - rect.left) / rect.width;
+    var fy = (clientY - rect.top) / rect.height;
     view = clampView({ scale: view.scale,
       ox: size.w / 2 - fx * board.cols * view.scale,
       oy: size.h / 2 - fy * board.rows * view.scale });
     draw();
   }
+  /* Toque no iPhone vai pelos eventos de toque (caminho confiável no
+     Safari); mouse e caneta vão pelos eventos de ponteiro. Os dois
+     alimentam as mesmas funções handleDown/handleMove/handleUp. */
   minimap.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") return;
+    e.preventDefault();
     try { minimap.setPointerCapture(e.pointerId); } catch (err) { /* nicety */ }
-    jumpFromMinimap(e);
+    jumpFromMinimap(e.clientX, e.clientY);
+  }, { passive: false });
+  minimap.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "touch" && e.buttons > 0) jumpFromMinimap(e.clientX, e.clientY);
   });
-  minimap.addEventListener("pointermove", function (e) { if (e.buttons > 0) jumpFromMinimap(e); });
+  function minimapTouch(e) {
+    e.preventDefault();
+    var t = e.changedTouches && e.changedTouches[0];
+    if (t) jumpFromMinimap(t.clientX, t.clientY);
+  }
+  minimap.addEventListener("touchstart", minimapTouch, { passive: false });
+  minimap.addEventListener("touchmove", minimapTouch, { passive: false });
 
-  canvas.addEventListener("pointerdown", function (e) {
-    var rect = canvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nicety */ }
-    pointers.set(e.pointerId, { x: x, y: y });
+  function handleDown(id, x, y) {
+    pointers.set(id, { x: x, y: y });
     if (pointers.size === 2) {
       stamp = null;
       finishStroke();
@@ -1343,25 +1359,23 @@ function showGame(boardId) {
           stampRow: pos.row, stampCol: pos.col };
       }
     }
-  });
-  canvas.addEventListener("pointermove", function (e) {
-    var prev = pointers.get(e.pointerId);
+  }
+  function handleMove(id, x, y) {
+    var prev = pointers.get(id);
     if (!prev) return;
-    var rect = canvas.getBoundingClientRect();
-    var x = e.clientX - rect.left, y = e.clientY - rect.top;
-    pointers.set(e.pointerId, { x: x, y: y });
+    pointers.set(id, { x: x, y: y });
     if (pointers.size === 2 && pinch) {
       var pts = Array.from(pointers.values());
       var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       var mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
       if (pinch.dist > 0) zoomAt(dist / pinch.dist, mid.x, mid.y);
-      view = { scale: view.scale, ox: view.ox + (mid.x - pinch.mid.x), oy: view.oy + (mid.y - pinch.mid.y) };
+      view = clampView({ scale: view.scale, ox: view.ox + (mid.x - pinch.mid.x), oy: view.oy + (mid.y - pinch.mid.y) });
       pinch = { dist: dist, mid: mid };
       draw();
       return;
     }
     if (mode === "move") {
-      view = { scale: view.scale, ox: view.ox + (x - prev.x), oy: view.oy + (y - prev.y) };
+      view = clampView({ scale: view.scale, ox: view.ox + (x - prev.x), oy: view.oy + (y - prev.y) });
       draw();
       return;
     }
@@ -1406,9 +1420,9 @@ function showGame(boardId) {
       }
       lastCell = { col: pos2.colF, row: pos2.rowF };
     }
-  });
-  function endPointer(e) {
-    pointers.delete(e.pointerId);
+  }
+  function handleUp(id) {
+    pointers.delete(id);
     if (pointers.size < 2) pinch = null;
     if (pointers.size === 0) {
       var st = stamp;
@@ -1419,8 +1433,52 @@ function showGame(boardId) {
       finishStroke();
     }
   }
-  canvas.addEventListener("pointerup", endPointer);
-  canvas.addEventListener("pointercancel", endPointer);
+  /* Mouse/caneta: eventos de ponteiro. */
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") return; /* dedo vai pelo toque, abaixo */
+    e.preventDefault();
+    try { canvas.focus({ preventScroll: true }); } catch (err) { /* nicety */ }
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nicety */ }
+    var rect = canvas.getBoundingClientRect();
+    handleDown("p" + e.pointerId, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "touch") return;
+    var rect = canvas.getBoundingClientRect();
+    handleMove("p" + e.pointerId, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  function pointerEnd(e) {
+    if (e.pointerType === "touch") return;
+    handleUp("p" + e.pointerId);
+  }
+  canvas.addEventListener("pointerup", pointerEnd);
+  canvas.addEventListener("pointercancel", pointerEnd);
+
+  /* Dedo (iPhone/Safari): eventos de toque, não passivos, pra pinça e
+     arrastar serem do quadro e nunca da página. Um dedo coloca (ou move,
+     no modo Mover); dois dedos sempre movem e dão zoom, em qualquer modo. */
+  function touchPoints(e, fn) {
+    e.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var list = e.changedTouches || [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      fn("t" + t.identifier, t.clientX - rect.left, t.clientY - rect.top);
+    }
+  }
+  canvas.addEventListener("touchstart", function (e) { touchPoints(e, handleDown); }, { passive: false });
+  canvas.addEventListener("touchmove", function (e) { touchPoints(e, handleMove); }, { passive: false });
+  canvas.addEventListener("touchend", function (e) {
+    touchPoints(e, function (id) { handleUp(id); });
+  }, { passive: false });
+  canvas.addEventListener("touchcancel", function (e) {
+    touchPoints(e, function (id) { handleUp(id); });
+  }, { passive: false });
+  /* Safari tenta dar zoom na página com a pinça (gestos próprios dele);
+     dentro da área do quadro, a pinça é só do quadro. */
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+    wrap.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
+  });
   canvas.addEventListener("wheel", function (e) {
     var rect = canvas.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - rect.left, e.clientY - rect.top);
@@ -1461,6 +1519,7 @@ function showGame(boardId) {
 
   setSaveState("saved");
   renderControls();
+  if (!wasComplete) showHint("2 dedos movem e dão zoom ✦");
   scrollSwatchIntoView();
   window.scrollTo(0, 0);
 
